@@ -1,0 +1,52 @@
+name: Build PineNoAds.dylib
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Theos and iOS SDKs
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --recursive --shallow-submodules https://github.com/theos/theos.git "$HOME/theos"
+          git clone --depth 1 https://github.com/theos/sdks.git /tmp/theos-sdks
+          mkdir -p "$HOME/theos/sdks"
+          cp -R /tmp/theos-sdks/*.sdk "$HOME/theos/sdks/"
+          ls -la "$HOME/theos/sdks"
+
+      - name: Build PineNoAds.dylib
+        run: |
+          set -euo pipefail
+          THEOS="$HOME/theos" make clean all FINALPACKAGE=1
+
+      - name: Verify and stage PineNoAds.dylib
+        run: |
+          set -euo pipefail
+          DYLIB_PATH="$(find .theos/obj -name 'PineNoAds.dylib' -type f | head -n 1)"
+          if [ -z "$DYLIB_PATH" ] || [ ! -f "$DYLIB_PATH" ]; then
+            echo "ERROR: PineNoAds.dylib not found under .theos/obj/"
+            find .theos -maxdepth 4 || true
+            exit 1
+          fi
+          echo "Found dylib: $DYLIB_PATH"
+          file "$DYLIB_PATH"
+          file "$DYLIB_PATH" | grep -q "Mach-O 64-bit dynamically linked shared library arm64"
+          otool -L "$DYLIB_PATH"
+          mkdir -p dist
+          cp "$DYLIB_PATH" dist/PineNoAds.dylib
+
+      - name: Upload PineNoAds.dylib artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PineNoAds-dylib
+          path: dist/PineNoAds.dylib
+          if-no-files-found: error

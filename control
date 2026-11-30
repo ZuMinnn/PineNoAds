@@ -1,0 +1,9 @@
+Package: com.pinenoads.tweak
+Name: PineNoAds
+Version: 1.0.0
+Architecture: iphoneos-arm64
+Description: Removes feed, short-drama blocking, mid-roll, and TopView/splash ads in PineDrama (com.ss.iphone.ttmd.video).
+Maintainer: PineNoAds
+Author: PineNoAds
+Section: Tweaks
+Depends: mobilesubstrate (>= 0.9.5000)
